@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "n1ke374.deskplayer",
+  "name": "Desk Player",
+  "version": "1.1.0",
+  "author": "n1ke374",
+  "description": "Плеер на рабочем столе и мини-плеер в панели: обложка, трек, перемотка и свет, который дышит вместе с музыкой.",
+  "kinds": ["service", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Desk Player",
+    "description": "Мини-плеер в панели; по клику выезжает карточка плеера.",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "left"
+  }
+}
