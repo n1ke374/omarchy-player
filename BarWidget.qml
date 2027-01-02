@@ -183,12 +183,35 @@ BarWidget {
   // Stored in this plugin's bar layout entry (shell.json) and edited by the
   // panel under the popup card; Service.qml reads the same keys for the
   // desktop widget.
-  readonly property string desktopMonitor: {
-    var v = setting("desktopMonitor", "")
-    return v === undefined || v === null ? "" : String(v)
+  // The injected `settings` object is not refreshed synchronously after an
+  // inline write (the bar reloads its config a beat later), so the chips and
+  // the slider kept showing the old value while the change had already been
+  // saved. Keep a local overlay with what we just wrote and drop it once the
+  // host catches up (or after an outside change, e.g. a CLI `bar set`).
+  property var localCfg: ({})
+
+  function cfgValue(key, fallback) {
+    if (localCfg && localCfg[key] !== undefined) return localCfg[key]
+    var v = setting(key, fallback)
+    return v === undefined || v === null ? fallback : v
   }
+
+  // Deferred: writing localCfg synchronously inside onSettingsChanged ran while
+  // desktopOpacity was still being evaluated off the same settings change and
+  // tripped a binding-loop warning.
+  onSettingsChanged: Qt.callLater(root.syncLocalCfg)
+
+  function syncLocalCfg() {
+    var caughtUp = true
+    for (var k in localCfg) {
+      if (String(localCfg[k]) !== String(settings ? settings[k] : "")) caughtUp = false
+    }
+    if (caughtUp) localCfg = ({})
+  }
+
+  readonly property string desktopMonitor: String(cfgValue("desktopMonitor", ""))
   readonly property real desktopOpacity: {
-    var v = Number(setting("desktopOpacity", 1))
+    var v = Number(cfgValue("desktopOpacity", 1))
     if (!isFinite(v)) v = 1
     return Math.max(0.2, Math.min(1, v))
   }
@@ -196,7 +219,9 @@ BarWidget {
   function saveSetting(key, value) {
     var next = {}
     for (var k in settings) if (k !== "id") next[k] = settings[k]
+    for (var k2 in localCfg) next[k2] = localCfg[k2]
     next[key] = value
+    localCfg = next
     if (bar && bar.shell && typeof bar.shell.updateEntryInline === "function") {
       var ok = bar.shell.updateEntryInline("n1ke374.deskplayer", next)
       if (ok !== false && ok !== null && ok !== undefined) return
@@ -243,6 +268,10 @@ BarWidget {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: root.popupOpen = !root.popupOpen
+    onWheel: function(wheel) {
+      if (wheel.angleDelta.y > 0) root.prevTrack()
+      else if (wheel.angleDelta.y < 0) root.nextTrack()
+    }
     onEntered: if (root.bar && typeof root.bar.showTooltip === "function")
       root.bar.showTooltip(root, root.hasTrack ? (root.title + (root.artist ? " — " + root.artist : "")) : strings.t("idle.title"))
     onExited: if (root.bar && typeof root.bar.hideTooltip === "function") root.bar.hideTooltip(root)
