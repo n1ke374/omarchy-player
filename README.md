@@ -33,7 +33,7 @@
 Из git:
 
 ```bash
-omarchy plugin add https://github.com/<user>/n1ke374.deskplayer --enable
+omarchy plugin add https://github.com/n1ke374/n1ke374.deskplayer --enable
 omarchy bar put n1ke374.deskplayer --section left
 ```
 
